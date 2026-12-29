@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{shared::head('Датчики')}"></head>
+  <body>
+    <header th:replace="~{shared::nav('climate')}"></header>
+    <main>
+      <h1>Датчики</h1>
+      <section>
+        <div class="bar">
+          <h2>Журнал измерений</h2>
+          <form class="inline" action="/climate">
+            <select name="sensor" aria-label="Датчик секции">
+              <option
+                th:each="s:${sensors}"
+                th:selected="${s.id==sensor}"
+                th:value="${s.id}"
+                th:text="|${s.id} · ${s.model}|"
+              ></option>
+            </select>
+            <button class="secondary">Показать</button>
+          </form>
+        </div>
+        <div data-readings>
+          <p class="meta" th:if="${samples.isEmpty()}">Показания этого датчика пока не получены.</p>
+          <div th:unless="${samples.isEmpty()}">
+            <p class="meta">
+              <span
+                class="status"
+                th:classappend="${fresh?'INSIDE':'HIGH'}"
+                th:text="${fresh?'Поступают данные':'Данные устарели'}"
+              ></span>
+              · Последние 30 измерений
+            </p>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Время, МСК</th>
+                    <th>Температура, °C</th>
+                    <th>Влажность, %</th>
+                    <th>Освещённость, лк</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr th:each="s:${samples}">
+                    <td th:text="${s.time()}"></td>
+                    <td th:text="${s.temperature()}"></td>
+                    <td th:text="${s.humidity()}"></td>
+                    <td th:text="${s.light()}"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="/telemetry.js" defer></script>
+  </body>
+</html>

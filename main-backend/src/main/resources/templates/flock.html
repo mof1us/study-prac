@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{shared::head('Поголовье')}"></head>
+  <body>
+    <header th:replace="~{shared::nav('birds')}"></header>
+    <main>
+      <div class="heading">
+        <h1>Поголовье</h1>
+        <a class="button" href="/birds/new">+ Зарегистрировать птицу</a>
+      </div>
+      <section>
+        <div class="bar">
+          <h2>
+            Журнал птиц
+            <small th:text="${birds.size()}"></small>
+          </h2>
+          <form action="/" class="inline">
+            <input
+              name="q"
+              aria-label="Поиск по метке или номеру"
+              placeholder="Метка или номер"
+              th:value="${q}"
+            />
+            <button class="secondary">Найти</button>
+            <a th:if="${!q.isEmpty()}" href="/">Сбросить</a>
+          </form>
+        </div>
+        <p
+          class="empty"
+          th:if="${birds.isEmpty()}"
+          th:text="${q.isEmpty()?'В журнале пока нет птиц. Зарегистрируйте первую птицу.':'Совпадений нет. Измените метку или номер.'}"
+        ></p>
+        <div class="scroll" th:unless="${birds.isEmpty()}">
+          <table>
+            <thead>
+              <tr>
+                <th>Номер</th>
+                <th>Метка птицы</th>
+                <th>Возраст, сут</th>
+                <th>Этап</th>
+                <th>Датчик секции</th>
+                <th>Масса, г</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="b:${birds}">
+                <td class="muted" th:text="|№ ${b.id}|"></td>
+                <td><a th:href="@{/birds/{id}(id=${b.id})}" th:text="${b.name}"></a></td>
+                <td th:text="${b['age'] ?: '—'}"></td>
+                <td th:text="${b['stage_title'] ?: '—'}"></td>
+                <td th:text="${b['sensor_id'] ?: '—'}"></td>
+                <td th:text="${b['grams'] ?: '—'}"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{shared::head('Регистрация птицы')}"></head>
+  <body>
+    <header th:replace="~{shared::nav('birds')}"></header>
+    <main>
+      <a href="/" class="back">← Журнал птиц</a>
+      <h1>Регистрация птицы</h1>
+      <div th:replace="~{shared::feedback}"></div>
+      <section class="formpanel">
+        <form method="post" action="/birds">
+          <label>
+            Метка птицы
+            <input required maxlength="255" name="name" th:value="${name}" placeholder="Например, БР-018" />
+          </label>
+          <label>
+            Дата вывода
+            <input required type="date" name="hatch" th:max="${today}" th:value="${hatch ?: today}" />
+          </label>
+          <label>
+            Профиль выращивания
+            <select name="type" required>
+              <option
+                th:each="t:${types}"
+                th:value="${t.id}"
+                th:text="${t.title}"
+                th:selected="${t.id==type}"
+              ></option>
+            </select>
+          </label>
+          <label>
+            Датчик секции
+            <select required name="sensor">
+              <option
+                th:each="s:${sensors}"
+                th:value="${s.id}"
+                th:text="|${s.id} · ${s.model}|"
+                th:selected="${s.id==sensor}"
+              ></option>
+            </select>
+          </label>
+          <button>Зарегистрировать</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

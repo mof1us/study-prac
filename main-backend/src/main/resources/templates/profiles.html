@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{shared::head('Профили среды')}"></head>
+  <body>
+    <header th:replace="~{shared::nav('profiles')}"></header>
+    <main>
+      <h1>Профили среды</h1>
+      <p class="intro">
+        День вывода считается нулевым. Учебные диапазоны используются для сравнения с показаниями в карточке
+        птицы.
+      </p>
+      <div th:replace="~{shared::feedback}"></div>
+      <section th:each="s:${stages}">
+        <div class="bar">
+          <h2 th:text="${s.title()}"></h2>
+          <span class="pill" th:text="|с ${s.day()} сут|"></span>
+        </div>
+        <p class="meta" th:text="${s.type()}"></p>
+        <form
+          class="profile"
+          method="post"
+          th:each="v:${s.values()}"
+          th:action="@{/profiles/{id}(id=${s.id()})}"
+        >
+          <strong th:text="|${v.metric().title}, ${v.metric().unit}|"></strong>
+          <input type="hidden" name="metric" th:value="${v.metric().name()}" />
+          <label>
+            Минимум
+            <input name="lower" type="number" step="any" required th:value="${v.range().minimum()}" />
+          </label>
+          <label>
+            Цель
+            <input name="target" type="number" step="any" required th:value="${v.range().target()}" />
+          </label>
+          <label>
+            Максимум
+            <input name="upper" type="number" step="any" required th:value="${v.range().maximum()}" />
+          </label>
+          <button class="secondary">Сохранить</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{shared::head('Карточка птицы')}"></head>
+  <body>
+    <header th:replace="~{shared::nav('birds')}"></header>
+    <main>
+      <a href="/" class="back">← Журнал птиц</a>
+      <div class="heading">
+        <h1 th:text="${bird.name}"></h1>
+        <span class="pill" th:text="|Птица № ${bird.id}|"></span>
+      </div>
+      <div class="metrics">
+        <article>
+          <span>Дата вывода</span>
+          <strong th:text="${bird['hatched_on'] ?: '—'}"></strong>
+        </article>
+        <article>
+          <span>Возраст, сут</span>
+          <strong th:text="${bird['age'] ?: '—'}"></strong>
+        </article>
+        <article>
+          <span>Этап выращивания</span>
+          <strong th:text="${bird['stage_title'] ?: 'Не задан'}"></strong>
+        </article>
+        <article>
+          <span>Последняя масса, г</span>
+          <strong th:text="${bird['grams'] ?: '—'}"></strong>
+        </article>
+      </div>
+      <div th:replace="~{shared::feedback}"></div>
+      <section th:if="${types != null}">
+        <h2>Дополнить карточку</h2>
+        <form method="post" class="profile" th:action="@{/birds/{id}/registration(id=${bird.id})}">
+          <label>
+            Дата вывода
+            <input type="date" name="hatch" required th:max="${today}" th:value="${bird['hatched_on']}" />
+          </label>
+          <label>
+            Профиль
+            <select name="type">
+              <option th:each="t:${types}" th:value="${t.id}" th:text="${t.title}"></option>
+            </select>
+          </label>
+          <label>
+            Датчик
+            <select name="sensor">
+              <option th:each="s:${sensors}" th:value="${s.id}" th:text="${s.model}"></option>
+            </select>
+          </label>
+          <button>Сохранить реквизиты</button>
+        </form>
+      </section>
+      <section data-readings>
+        <div class="bar">
+          <h2>Микроклимат секции</h2>
+          <a
+            th:if="${bird['sensor_id'] != null}"
+            th:href="@{/climate(sensor=${bird['sensor_id']})}"
+            th:text="|Датчик № ${bird['sensor_id']} →|"
+          ></a>
+        </div>
+        <p class="meta" th:if="${climate.time() != null}" th:text="|Измерено ${climate.time()} МСК|"></p>
+        <p class="meta" th:if="${climate.time() == null}">Показания пока не получены.</p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Показатель</th>
+                <th>Факт</th>
+                <th>Цель</th>
+                <th>Диапазон</th>
+                <th>Состояние</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="v:${climate.values()}">
+                <td th:text="|${v.metric().title}, ${v.metric().unit}|"></td>
+                <td th:text="${v.actual() ?: '—'}"></td>
+                <td th:text="${v.range()?.target() ?: '—'}"></td>
+                <td th:text="${v.range()==null?'—':v.range().minimum()+' – '+v.range().maximum()}"></td>
+                <td>
+                  <span
+                    class="status"
+                    th:classappend="${v.position()?.name()}"
+                    th:text="${v.actual()==null?'Нет данных':(!climate.fresh()?'Данные устарели':(v.position()==null?'Нет профиля':v.position().label))}"
+                  ></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <div class="columns">
+        <section>
+          <div class="bar">
+            <h2>Динамика массы</h2>
+            <span class="muted">граммы</span>
+          </div>
+          <p class="empty" th:if="${weights.isEmpty()}">Взвешиваний пока нет.</p>
+          <div th:if="${points != null}" class="chart">
+            <svg viewBox="0 0 600 100" role="img" aria-label="График массы по датам взвешивания">
+              <path d="M8 92H592" stroke="#c3ccc4" />
+              <polyline fill="none" stroke="#316952" stroke-width="3" th:attr="points=${points}" />
+            </svg>
+            <div class="axis">
+              <span th:text="${weights.getLast().day()}"></span>
+              <span th:text="${weights.getFirst().day()}"></span>
+            </div>
+          </div>
+          <table th:unless="${weights.isEmpty()}">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Масса, г</th>
+                <th>Прирост*, г</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="w:${weights}">
+                <td th:text="${w.day()}"></td>
+                <td th:text="${w.grams()}"></td>
+                <td th:text="${w.gain() ?: '—'}"></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="meta" th:unless="${weights.isEmpty()}">* Изменение с предыдущего взвешивания.</p>
+        </section>
+        <section>
+          <h2>Новое взвешивание</h2>
+          <form method="post" th:action="@{/birds/{id}/weights(id=${bird.id})}">
+            <label>
+              Дата
+              <input
+                required
+                type="date"
+                name="date"
+                th:value="${today}"
+                th:min="${bird['hatched_on']}"
+                th:max="${today}"
+              />
+            </label>
+            <label>
+              Масса, г
+              <input required type="number" min="1" max="2147483647" name="grams" placeholder="0" />
+            </label>
+            <button>Сохранить</button>
+          </form>
+        </section>
+      </div>
+    </main>
+    <script src="/telemetry.js" defer></script>
+  </body>
+</html>
