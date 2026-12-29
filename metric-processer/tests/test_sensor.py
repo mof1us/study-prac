@@ -1,5 +1,9 @@
 import unittest
-from domain.sensor.model.SensorData import classify
+from pathlib import Path
+
+from domain.connection.SensorObserver import SensorObserver
+from domain.sensor.SensorService import read_config
+from domain.sensor.model.SensorData import SensorData, classify
 
 
 class SensorTest(unittest.TestCase):
@@ -13,6 +17,17 @@ class SensorTest(unittest.TestCase):
             classify(float("nan"), 50, 70)
         with self.assertRaises(ValueError):
             classify(60, 70, 50)
+
+    def test_capture_and_unsubscribe(self):
+        sensors = read_config(Path(__file__).resolve().parents[1] / "configuration.yaml")
+        sample = SensorData.capture(sensors[0])
+        observer = SensorObserver()
+        with observer.subscribe() as queue:
+            observer.publish(sample)
+            self.assertEqual(queue.get_nowait().packet(), sample.packet())
+        observer.publish(sample)
+        self.assertTrue(queue.empty())
+        self.assertEqual(set(sample.packet()), {"sensorId", "model", "measuredAt", "temperature", "humidity", "light"})
 
 
 class ReferenceTest(unittest.TestCase):

@@ -1,0 +1,13 @@
+sensors:
+  farm1:
+    id: 1
+    sensor-model: "Сенсор 1"
+    polling-rate: 1000
+  farm2:
+    id: 2
+    sensor-model: "Сенсор 2"
+    polling-rate: 2000
+  farm3:
+    id: 3
+    sensor-model: "Сенсор 3"
+    polling-rate: 3000
