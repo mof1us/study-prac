@@ -4,15 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title th:text="|${title} · Птичник|">Птичник</title>
-    <link rel="stylesheet" href="/farm.css" />
+    <link th:if="${climate != null}" rel="stylesheet" href="/vendor/uplot-1.6.32/uPlot.min.css" />
+    <link rel="stylesheet" href="/farm.css?v=3" />
   </head>
   <body>
     <header th:fragment="nav(active)">
       <div class="top">
-        <a class="brand" href="/">
-          <span class="mark" aria-hidden="true">▥</span>
-          Птичник
-        </a>
+        <a class="brand" href="/">Птичник</a>
         <nav aria-label="Основная навигация">
           <a href="/" th:attr="aria-current=${active=='birds'?'page':null}">Поголовье</a>
           <a href="/climate" th:attr="aria-current=${active=='climate'?'page':null}">Датчики</a>

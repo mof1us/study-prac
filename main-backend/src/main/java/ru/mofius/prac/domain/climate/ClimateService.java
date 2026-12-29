@@ -45,7 +45,9 @@ public class ClimateService {
     public record Measurement(
             Metric metric, MetricRange range, Double actual, MetricRange.Position position) {}
 
-    public record Assessment(List<Measurement> values, boolean fresh, String time) {}
+    public record Assessment(
+            List<Measurement> values, boolean fresh, String time, List<Sample> history,
+            long staleSeconds) {}
 
     public record Stage(long id, String type, String title, int day, List<Measurement> values) {}
 
@@ -125,9 +127,14 @@ public class ClimateService {
                                 .one()
                                 .blockOptional()
                                 .orElse(Map.of());
-        Sample sample = samples(sensor, 1).stream().findFirst().orElse(null);
+        var latest = samples(sensor, 30);
+        Sample sample = latest.isEmpty() ? null : latest.getFirst();
         return new Assessment(
-                values(stage, sample), fresh(sample), sample == null ? null : sample.time());
+                values(stage, sample),
+                fresh(sample),
+                sample == null ? null : sample.time(),
+                latest.reversed(),
+                freshness.toSeconds());
     }
 
     public List<Stage> stages() {

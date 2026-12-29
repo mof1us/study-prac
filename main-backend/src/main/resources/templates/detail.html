@@ -50,7 +50,11 @@
           <button>Сохранить реквизиты</button>
         </form>
       </section>
-      <section data-readings>
+      <section
+        th:fragment="readings"
+        class="microclimate"
+        th:attr="data-readings=@{/birds/{id}/climate(id=${bird.id})},data-history=${history},data-gap=${climate.staleSeconds()}"
+      >
         <div class="bar">
           <h2>Микроклимат секции</h2>
           <a
@@ -61,33 +65,35 @@
         </div>
         <p class="meta" th:if="${climate.time() != null}" th:text="|Измерено ${climate.time()} МСК|"></p>
         <p class="meta" th:if="${climate.time() == null}">Показания пока не получены.</p>
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Показатель</th>
-                <th>Факт</th>
-                <th>Цель</th>
-                <th>Диапазон</th>
-                <th>Состояние</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr th:each="v:${climate.values()}">
-                <td th:text="|${v.metric().title}, ${v.metric().unit}|"></td>
-                <td th:text="${v.actual() ?: '—'}"></td>
-                <td th:text="${v.range()?.target() ?: '—'}"></td>
-                <td th:text="${v.range()==null?'—':v.range().minimum()+' – '+v.range().maximum()}"></td>
-                <td>
-                  <span
-                    class="status"
-                    th:classappend="${v.position()?.name()}"
-                    th:text="${v.actual()==null?'Нет данных':(!climate.fresh()?'Данные устарели':(v.position()==null?'Нет профиля':v.position().label))}"
-                  ></span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="climate-grid">
+          <article
+            th:each="v : ${climate.values()}"
+            th:attr="data-metric=${v.metric().column},data-unit=${v.metric().unit}"
+          >
+            <h3 th:text="${v.metric().title}"></h3>
+            <div class="climate-summary">
+              <strong th:text="|${v.actual() ?: '—'} ${v.metric().unit}|"></strong>
+              <span
+                class="status"
+                th:classappend="${v.position()?.name()}"
+                th:text="${v.actual()==null?'Нет данных':(!climate.fresh()?'Данные устарели':(v.position()==null?'Нет профиля':v.position().label))}"
+              ></span>
+            </div>
+            <div
+              th:unless="${climate.history().isEmpty()}"
+              class="climate-plot"
+              role="img"
+              th:attr="aria-label=|${v.metric().title}, ${v.metric().unit}. Время измерений по Москве|"
+            ></div>
+            <div
+              class="climate-key"
+              th:if="${v.range() != null}"
+              th:attr="data-min=${v.range().minimum()},data-max=${v.range().maximum()},data-target=${v.range().target()}"
+            >
+              <span th:text="|Цель ${v.range().target()}|"></span>
+              <span th:text="|Диапазон ${v.range().minimum()}–${v.range().maximum()}|"></span>
+            </div>
+          </article>
         </div>
       </section>
       <div class="columns">
@@ -99,8 +105,8 @@
           <p class="empty" th:if="${weights.isEmpty()}">Взвешиваний пока нет.</p>
           <div th:if="${points != null}" class="chart">
             <svg viewBox="0 0 600 100" role="img" aria-label="График массы по датам взвешивания">
-              <path d="M8 92H592" stroke="#c3ccc4" />
-              <polyline fill="none" stroke="#316952" stroke-width="3" th:attr="points=${points}" />
+              <path d="M8 92H592" stroke="#999" />
+              <polyline fill="none" stroke="currentColor" stroke-width="3" th:attr="points=${points}" />
             </svg>
             <div class="axis">
               <span th:text="${weights.getLast().day()}"></span>
@@ -148,6 +154,8 @@
         </section>
       </div>
     </main>
+    <script src="/vendor/uplot-1.6.32/uPlot.iife.min.js" defer></script>
+    <script src="/climate-charts.js?v=3" defer></script>
     <script src="/telemetry.js" defer></script>
   </body>
 </html>

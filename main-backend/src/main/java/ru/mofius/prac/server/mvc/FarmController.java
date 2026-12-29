@@ -9,20 +9,25 @@ import ru.mofius.prac.domain.climate.ClimateService;
 import ru.mofius.prac.domain.climate.MetricRange;
 import ru.mofius.prac.domain.monitoring.FarmService;
 
+import tools.jackson.databind.ObjectMapper;
+
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Controller
 public class FarmController {
     private final FarmService farm;
     private final ClimateService climate;
+    private final ObjectMapper json;
 
-    public FarmController(FarmService farm, ClimateService climate) {
+    public FarmController(FarmService farm, ClimateService climate, ObjectMapper json) {
         this.farm = farm;
         this.climate = climate;
+        this.json = json;
     }
 
     @ModelAttribute("today")
@@ -71,13 +76,24 @@ public class FarmController {
             model.addAttribute("sensors", farm.sensors());
         }
         var weights = farm.weights(id);
-        model.addAttribute("bird", bird);
-        model.addAttribute(
-                "climate",
-                climate.assess((Long) bird.get("stage_id"), (Long) bird.get("sensor_id")));
+        addClimate(bird, model);
         model.addAttribute("weights", weights.reversed());
         if (weights.size() > 1) model.addAttribute("points", plot(weights));
         return "detail";
+    }
+
+    @GetMapping("/birds/{id}/climate")
+    public String birdClimate(@PathVariable long id, Model model) {
+        var bird = farm.bird(id);
+        addClimate(bird, model);
+        return "detail :: readings";
+    }
+
+    private void addClimate(Map<String, Object> bird, Model model) {
+        model.addAttribute("bird", bird);
+        var assessment = climate.assess((Long) bird.get("stage_id"), (Long) bird.get("sensor_id"));
+        model.addAttribute("climate", assessment);
+        model.addAttribute("history", json.writeValueAsString(assessment.history()));
     }
 
     @PostMapping("/birds/{id}/registration")

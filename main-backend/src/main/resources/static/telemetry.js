@@ -2,13 +2,14 @@
 async function updateReadings() {
     try {
         if (document.visibilityState === "visible") {
-            const response = await fetch(location.href, {cache: "no-store"});
+            const current = document.querySelector("[data-readings]");
+            const response = await fetch(current.dataset.readings || location.href, {cache: "no-store"});
             if (response.ok) {
                 const doc = new DOMParser().parseFromString(await response.text(), "text/html");
-                const current = document.querySelector("[data-readings]");
                 const next = doc.querySelector("[data-readings]");
-                if (current && next && !current.contains(document.activeElement)) {
+                if (next && !current.contains(document.activeElement)) {
                     current.replaceWith(next);
+                    document.dispatchEvent(new Event("readingsupdated"));
                 }
             }
         }
