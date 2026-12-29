@@ -1,4 +1,18 @@
 import unittest
+from domain.sensor.model.SensorData import classify
+
+
+class SensorTest(unittest.TestCase):
+    def test_inclusive_range(self):
+        for value, expected in [(49, "LOW"), (50, "INSIDE"), (70, "INSIDE"), (71, "HIGH")]:
+            with self.subTest(value=value):
+                self.assertEqual(expected, classify(value, 50, 70))
+
+    def test_impossible_range(self):
+        with self.assertRaises(ValueError):
+            classify(float("nan"), 50, 70)
+        with self.assertRaises(ValueError):
+            classify(60, 70, 50)
 
 
 class ReferenceTest(unittest.TestCase):
