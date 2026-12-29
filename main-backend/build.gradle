@@ -1,18 +1,65 @@
+import org.flywaydb.core.Flyway
+
+buildscript {
+    configurations.classpath.exclude group: 'org.jooq', module: 'jooq-meta-kotlin'
+    repositories { mavenCentral() }
+    dependencies {
+        classpath 'org.flywaydb:flyway-core:10.15.2'
+        classpath 'org.flywaydb:flyway-database-postgresql:10.15.2'
+        classpath 'org.postgresql:postgresql:42.7.3'
+    }
+}
 plugins {
     id 'java'
     id 'org.springframework.boot' version '4.1.2'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'nu.studer.jooq' version '10.2.1'
 }
 group = 'ru.mofius'
 version = '0.0.1-SNAPSHOT'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 repositories { mavenCentral() }
 
+def localSettings = new Properties()
+if (file('.env').isFile()) file('.env').withReader('UTF-8') { localSettings.load(it) }
+def setting = { key, fallback -> providers.environmentVariable(key).getOrElse(localSettings.getProperty(key, fallback)) }
+def dbJdbcUrl = "jdbc:postgresql://${setting('DB_HOST','127.0.0.1')}:${setting('DB_PORT','55432')}/${setting('DB_NAME','broilers')}"
+def dbUser = setting('DB_USER', 'broilers')
+def dbPassword = setting('DB_PASSWORD', 'local-demo')
+tasks.register('migrateDb') {
+    group = 'migrations'
+    doLast {
+        Flyway.configure().dataSource(dbJdbcUrl, dbUser, dbPassword)
+            .locations("filesystem:${projectDir}/src/main/resources/db/migration").load().migrate()
+    }
+}
+jooq {
+    version = '3.21.9'
+    configurations {
+        create('ui-database') {
+            generateSchemaSourceOnCompilation = false
+            def config = jooqConfiguration
+            config.jdbc.withDriver('org.postgresql.Driver').withUrl(dbJdbcUrl.toString())
+                .withUser(dbUser).withPassword(dbPassword)
+            config.generator.database.withName('org.jooq.meta.postgres.PostgresDatabase').withInputSchema('public')
+            config.generator.target.withPackageName('ru.mofius.prac.data.jooq')
+                .withDirectory('src/main/java/ru/mofius/prac/data/jooq')
+        }
+    }
+}
 dependencies {
+    implementation 'org.jooq:jooq'
+    implementation 'org.jooq:jooq-reactor-extensions'
+    implementation 'org.springframework.boot:spring-boot-starter-r2dbc'
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     compileOnly 'org.projectlombok:lombok'
+    compileOnly 'jakarta.xml.bind:jakarta.xml.bind-api'
     annotationProcessor 'org.projectlombok:lombok'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    jooqGenerator 'org.postgresql:postgresql:42.7.3'
+    runtimeOnly 'org.postgresql:r2dbc-postgresql'
 }
 tasks.withType(Test).configureEach { useJUnitPlatform() }
