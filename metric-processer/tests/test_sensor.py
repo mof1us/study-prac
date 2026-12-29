@@ -1,0 +1,15 @@
+import unittest
+
+
+class ReferenceTest(unittest.TestCase):
+    def test_stage_boundaries(self):
+        from domain.sensor.reference import select_stage
+        for day, expected in [(0, 0), (7, 0), (8, 8), (21, 8), (22, 22)]:
+            self.assertEqual(select_stage(day, [22, 0, 8]), expected)
+
+    def test_out_of_order_weights(self):
+        from datetime import date
+        from domain.sensor.reference import growth_history
+        weights = {date(2026, 11, 17): 44, date(2026, 12, 1): 486,
+                   date(2026, 11, 24): 188, date(2026, 11, 29): 390}
+        self.assertEqual([row[2] for row in growth_history(weights)], [None, 144, 202, 96])
